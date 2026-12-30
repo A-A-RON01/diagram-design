@@ -205,6 +205,24 @@ def main() -> int:
         "trace line solid": (
             once(r'(data-role="trace"[^>]*?) stroke-dasharray="4,3"', r"\1", stack),
             "trace line must be dashed"),
+        "leader missing x1": (
+            once(r'<line\b[^>]*\bdata-role="leader"[^>]*>', lambda m: re.sub(r'\s+x1="[^"]*"', "", m.group(0)), stack),
+            "leader for 'Data' x1 is not a number"),
+        "leader empty x1": (
+            once(r'(<line\b[^>]*\bdata-role="leader"[^>]*?\bx1=")[^"]*"', r'\g<1>"', stack),
+            "x1 is not a number"),
+        "leader non-finite y1": (
+            once(r'(<line\b[^>]*\bdata-role="leader"[^>]*?\by1=")[^"]*"', r'\g<1>1e400"', stack),
+            "y1 is not a finite number"),
+        "label non-numeric x": (
+            once(r'(<text\b[^>]*\bdata-role="name"[^>]*?\bx=")[^"]*"', r'\g<1>abc"', stack),
+            "label 'Data' x is not a number"),
+        "trace line missing x1": (
+            once(r'<line\b[^>]*\bdata-role="trace"[^>]*>', lambda m: re.sub(r'\s+x1="[^"]*"', "", m.group(0)), stack),
+            "trace line x1 is not a number"),
+        "non-finite gap": (
+            once(r'(data-gap=")[^"]*"', r'\g<1>nan"', stack),
+            "data-gap is not a finite number"),
         "animated lift disagrees with geometry": (
             once(r'(--lift:)(-?\d+(?:\.\d+)?)', lambda m: f"{m.group(1)}{float(m.group(2)) + 12:g}", animated),
             "minus closed z"),

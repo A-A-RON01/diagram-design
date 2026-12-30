@@ -420,10 +420,14 @@ def crosses(y, xa, xb, poly):
 
 def num(value, what, errors):
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         errors.append(f"{what} is not a number: {value!r}")
         return None
+    if not math.isfinite(number):
+        errors.append(f"{what} is not a finite number: {value!r}")
+        return None
+    return number
 
 
 # ---------------------------------------------------------------- checks
@@ -550,7 +554,13 @@ def verify_source(source: str, name: str) -> list[str]:
         words = p["name"].split()
         if len(words) > 2:
             errors.append(f"{name}: label {p['name']!r} has {len(words)} words; keep labels to one or two")
-        x1, y1, x2, y2 = (float(leader.attrs.get(k, "nan")) for k in ("x1", "y1", "x2", "y2"))
+        x1 = num(leader.attrs.get("x1"), f"{name}: leader for {p['name']!r} x1", errors)
+        y1 = num(leader.attrs.get("y1"), f"{name}: leader for {p['name']!r} y1", errors)
+        x2 = num(leader.attrs.get("x2"), f"{name}: leader for {p['name']!r} x2", errors)
+        y2 = num(leader.attrs.get("y2"), f"{name}: leader for {p['name']!r} y2", errors)
+        label_x = num(name_el.attrs.get("x"), f"{name}: label {p['name']!r} x", errors)
+        if None in (x1, y1, x2, y2, label_x):
+            continue
         if abs(y1 - y2) > TOL:
             errors.append(f"{name}: leader for {p['name']!r} is not horizontal ({y1:g} to {y2:g})")
         top_right = outline_point(origin, p["rect"], -45, p["z"] + p["t"])
@@ -559,7 +569,7 @@ def verify_source(source: str, name: str) -> list[str]:
         if abs(y1 - ay) > TOL or abs(x1 - (ax + 6)) > TOL:
             errors.append(f"{name}: leader for {p['name']!r} starts at ({x1:g}, {y1:g}); the part's right extreme is ({ax:.2f}, {ay:.2f})")
         anchor_ys.append((ay, p["name"]))
-        columns.add(round(float(name_el.attrs.get("x", "nan")), 2))
+        columns.add(round(label_x, 2))
         for q in parts:
             if q is not p and crosses(y1, x1, x2, polys[q["key"]]):
                 errors.append(f"{name}: leader for {p['name']!r} crosses part {q['key']!r}")
@@ -578,7 +588,9 @@ def verify_source(source: str, name: str) -> list[str]:
     # 5. Trace lines run straight up and are dashed.
     for el in fig.walk():
         if el.tag == "line" and el.attrs.get("data-role") == "trace":
-            if abs(float(el.attrs.get("x1", "nan")) - float(el.attrs.get("x2", "nan"))) > TOL:
+            x1 = num(el.attrs.get("x1"), f"{name}: trace line x1", errors)
+            x2 = num(el.attrs.get("x2"), f"{name}: trace line x2", errors)
+            if x1 is not None and x2 is not None and abs(x1 - x2) > TOL:
                 errors.append(f"{name}: trace line is not vertical")
             if not el.attrs.get("stroke-dasharray"):
                 errors.append(f"{name}: trace line must be dashed")
