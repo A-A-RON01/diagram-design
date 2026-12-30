@@ -166,6 +166,18 @@ def main() -> int:
         "silhouette missing": (
             once(r'data-box ([^>]*)><path data-role="silhouette"', r'data-box \1><path data-role="outline"', office),
             "has no data-role=silhouette"),
+        "tag backing rect missing width": (
+            once(r'(<g data-role="tag"[^>]*><rect\b[^>]*?)\s+width="[^"]*"', r"\g<1>", office),
+            "backing rect needs numeric"),
+        "tag backing rect empty width": (
+            once(r'(<g data-role="tag"[^>]*><rect\b[^>]*?\bwidth=")[^"]*"', r'\g<1>"', office),
+            "backing rect needs numeric"),
+        "tag backing rect non-numeric x": (
+            once(r'(<g data-role="tag"[^>]*><rect\b[^>]*?\bx=")[^"]*"', r'\g<1>abc"', office),
+            "backing rect needs numeric"),
+        "tag backing rect non-finite height": (
+            once(r'(<g data-role="tag"[^>]*><rect\b[^>]*?\bheight=")[^"]*"', r'\g<1>1e400"', office),
+            "backing rect needs finite"),
     }
 
     with tempfile.TemporaryDirectory() as tmp:

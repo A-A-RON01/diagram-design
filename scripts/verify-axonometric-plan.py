@@ -172,9 +172,15 @@ def verify_source(source: str, name: str) -> list[str]:
             errors.append(f"{name}: a tag needs data-at, a backing rect, and a data-role=name text")
             continue
         x, y = origin[0] + at[0] - at[1], origin[1] + (at[0] + at[1]) / 2 - at[2]
-        rx, ry = float(rect.attrs.get("x", "nan")), float(rect.attrs.get("y", "nan"))
-        rw, rh = float(rect.attrs.get("width", "nan")), float(rect.attrs.get("height", "nan"))
         label = text.text.strip()
+        try:
+            rx, ry, rw, rh = (float(rect.attrs[k]) for k in ("x", "y", "width", "height"))
+        except (KeyError, ValueError):
+            errors.append(f"{name}: tag {label!r} backing rect needs numeric x, y, width, height")
+            continue
+        if not all(math.isfinite(v) for v in (rx, ry, rw, rh)):
+            errors.append(f"{name}: tag {label!r} backing rect needs finite x, y, width, height")
+            continue
         if abs(rx + rw / 2 - x) > TOL or abs(ry - (y - 16)) > TOL:
             errors.append(f"{name}: tag {label!r} sits at ({rx + rw / 2:g}, {ry:g}); its plan point projects to ({x:.2f}, {y - 16:.2f})")
         if len(label.split()) > 2:
